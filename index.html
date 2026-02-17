@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบัญชีวินัยเลว - Official</title>
+    <style>
+        :root {
+            --primary-red: #ff2e2e;
+            --dark-bg: #141e30;
+            --card-bg: rgba(0, 0, 0, 0.85);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #141e30 0%, #243b55 100%);
+            color: white;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-red);
+            text-shadow: 0 0 20px rgba(255, 46, 46, 0.7);
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        input, select {
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #222;
+            color: white;
+            font-size: 1rem;
+        }
+
+        input:focus { outline: 2px solid var(--primary-red); }
+
+        .btn-add {
+            background: var(--primary-red);
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-add:hover { background: #b30000; transform: scale(1.02); }
+
+        .search-box {
+            width: 100%;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 20px;
+            border: 1px solid #ff2e2e;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        th {
+            background: #8b0000;
+            padding: 15px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #333;
+            background: rgba(255,255,255,0.02);
+        }
+
+        .bad { color: #ff4d4d; font-weight: bold; text-shadow: 0 0 5px red; }
+        .good { color: #00ff88; font-weight: bold; }
+
+        .actions button {
+            padding: 6px 10px;
+            margin: 2px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .btn-toggle { background: #444; color: white; }
+        .btn-delete { background: #333; color: #ff4d4d; border: 1px solid #ff4d4d !important; }
+
+        .stats {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #aaa;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>⚠ ระบบบัญชีวินัยเลว ⚠</h1>
+
+    <div class="container">
+        <div class="input-group">
+            <input type="text" id="name" placeholder="ชื่อ-นามสกุล">
+            <input type="text" id="rank" placeholder="ยศ/ตำแหน่ง">
+            <select id="offense">
+                <option value="ขาดฝึก" data-score="-10">ขาดฝึก (-10)</option>
+                <option value="ไม่เคารพคำสั่ง" data-score="-20">ไม่เคารพคำสั่ง (-20)</option>
+                <option value="ทะเลาะวิวาท" data-score="-30">ทะเลาะวิวาท (-30)</option>
+                <option value="ผิดวินัยร้ายแรง" data-score="-50">ผิดวินัยร้ายแรง (-50)</option>
+            </select>
+            <button class="btn-add" onclick="addRecord()">บันทึกรายชื่อ</button>
+        </div>
+
+        <input type="text" id="search" class="search-box" placeholder="🔍 ค้นหารายชื่อ..." onkeyup="renderTable()">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ชื่อ</th>
+                    <th>ยศ</th>
+                    <th>ความผิด</th>
+                    <th>คะแนน</th>
+                    <th>สถานะ</th>
+                    <th>จัดการ</th>
+                </tr>
+            </thead>
+            <tbody id="recordTable"></tbody>
+        </table>
+
+        <div class="stats" id="stats"></div>
+    </div>
+
+    <script>
+        let records = JSON.parse(localStorage.getItem("disciplineRecords")) || [];
+
+        function saveData() {
+            localStorage.setItem("disciplineRecords", JSON.stringify(records));
+        }
+
+        function renderTable() {
+            const table = document.getElementById("recordTable");
+            const searchTerm = document.getElementById("search").value.toLowerCase();
+            table.innerHTML = "";
+
+            let activeCount = 0;
+            
+            records.forEach((record, index) => {
+                if (record.name.toLowerCase().includes(searchTerm) || record.rank.toLowerCase().includes(searchTerm)) {
+                    let row = table.insertRow();
+                    if(record.active) activeCount++;
+
+                    row.insertCell(0).innerHTML = record.name;
+                    row.insertCell(1).innerHTML = record.rank;
+                    row.insertCell(2).innerHTML = record.offense;
+                    row.insertCell(3).innerHTML = record.score;
+
+                    let statusCell = row.insertCell(4);
+                    statusCell.innerHTML = record.active 
+                        ? "<span class='bad'>ติดบัญชี</span>" 
+                        : "<span class='good'>ปลดแล้ว</span>";
+
+                    let actionCell = row.insertCell(5);
+                    actionCell.className = "actions";
+                    actionCell.innerHTML = `
+                        <button class="btn-toggle" onclick="toggleStatus(${index})">สลับสถานะ</button>
+                        <button class="btn-delete" onclick="deleteRecord(${index})">ลบ</button>
+                    `;
+                }
+            });
+
+            document.getElementById("stats").innerHTML = `จำนวนผู้กระทำผิดทั้งหมด: ${records.length} ราย | กำลังติดบัญชี: ${activeCount} ราย`;
+        }
+
+        function addRecord() {
+            let name = document.getElementById("name").value;
+            let rank = document.getElementById("rank").value;
+            let offenseSelect = document.getElementById("offense");
+            let offense = offenseSelect.value;
+            let score = offenseSelect.options[offenseSelect.selectedIndex].dataset.score;
+
+            if(name === "" || rank === "") {
+                alert("กรุณากรอกข้อมูลให้ครบถ้วน");
+                return;
+            }
+
+            records.push({ name, rank, offense, score, active: true });
+            saveData();
+            renderTable();
+
+            document.getElementById("name").value = "";
+            document.getElementById("rank").value = "";
+        }
+
+        function deleteRecord(index) {
+            if(confirm("ยืนยันการลบรายชื่อนี้?")) {
+                records.splice(index, 1);
+                saveData();
+                renderTable();
+            }
+        }
+
+        function toggleStatus(index) {
+            records[index].active = !records[index].active;
+            saveData();
+            renderTable();
+        }
+
+        renderTable();
+    </script>
+</body>
+</html>
