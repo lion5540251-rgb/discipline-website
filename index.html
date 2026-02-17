@@ -133,12 +133,7 @@
         <div class="input-group">
             <input type="text" id="name" placeholder="ชื่อ-นามสกุล">
             <input type="text" id="rank" placeholder="ยศ/ตำแหน่ง">
-            <select id="offense">
-                <option value="ขาดฝึก" data-score="-10">ขาดฝึก (-10)</option>
-                <option value="ไม่เคารพคำสั่ง" data-score="-20">ไม่เคารพคำสั่ง (-20)</option>
-                <option value="ทะเลาะวิวาท" data-score="-30">ทะเลาะวิวาท (-30)</option>
-                <option value="ผิดวินัยร้ายแรง" data-score="-50">ผิดวินัยร้ายแรง (-50)</option>
-            </select>
+            <textarea id="offense" placeholder="ระบุความผิด" rows="3"></textarea>
             <button class="btn-add" onclick="addRecord()">บันทึกรายชื่อ</button>
         </div>
 
